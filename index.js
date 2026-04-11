@@ -21,7 +21,8 @@ admin.initializeApp({
 });
 
 // MongoDB Connection
-const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.62nbtq9.mongodb.net/?appName=Cluster0`;
+const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.nfqpcfv.mongodb.net/nestHubDB?retryWrites=true&w=majority`;
+
 
 const client = new MongoClient(uri, {
   serverApi: {
@@ -349,3 +350,12 @@ app.get("/properties", async (req, res) => {
 run();
 
 
+
+
+
+
+//password: hq4Du3Ox0wN9mQYB
+//username: mokaramaaktershanta_db_user
+
+
+//mongodb+srv://mokaramaaktershanta_db_user:hq4Du3Ox0wN9mQYB@cluster0.nfqpcfv.mongodb.net/?appName=Cluster0
