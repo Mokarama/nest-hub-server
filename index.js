@@ -5,14 +5,13 @@ require("dotenv").config();
 
 const app = express();
 
-// middleware
+// ================= MIDDLEWARE =================
 app.use(cors());
 app.use(express.json());
 
-// MongoDB URI
+// ================= MONGODB =================
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.nfqpcfv.mongodb.net/nestHubDB?retryWrites=true&w=majority`;
 
-// Mongo client
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
@@ -21,15 +20,16 @@ const client = new MongoClient(uri, {
   },
 });
 
-// ✅ dummy verifyToken (firebase ছাড়া)
+// ✅ Dummy auth middleware (Firebase ছাড়া)
 const verifyToken = (req, res, next) => {
   next();
 };
 
+// ================= RUN SERVER =================
 async function run() {
   try {
     await client.connect();
-    console.log("MongoDB connected!");
+    console.log("✅ MongoDB connected!");
 
     const db = client.db("home-db");
     const homeCollection = db.collection("homes");
@@ -37,9 +37,9 @@ async function run() {
 
     // ================= ROUTES =================
 
-    // Home test
+    // Root
     app.get("/", (req, res) => {
-      res.send("Server running perfectly!");
+      res.send("🚀 Server running perfectly!");
     });
 
     // Get all homes
@@ -54,9 +54,14 @@ async function run() {
         const result = await homeCollection.findOne({
           _id: new ObjectId(req.params.id),
         });
+
+        if (!result) {
+          return res.status(404).send({ message: "Not found" });
+        }
+
         res.send(result);
       } catch {
-        res.status(500).send({ message: "Error" });
+        res.status(500).send({ message: "Invalid ID" });
       }
     });
 
@@ -64,6 +69,7 @@ async function run() {
     app.post("/homes", verifyToken, async (req, res) => {
       const data = req.body;
       data.createdAt = new Date();
+
       const result = await homeCollection.insertOne(data);
       res.send({ success: true, result });
     });
@@ -85,10 +91,12 @@ async function run() {
       res.send({ success: true, result });
     });
 
-    // Ratings
+    // ================= RATINGS =================
+
     app.post("/add-rating", verifyToken, async (req, res) => {
       const data = req.body;
       data.createdAt = new Date();
+
       const result = await ratingCollection.insertOne(data);
       res.send({ success: true, result });
     });
@@ -97,10 +105,11 @@ async function run() {
       const ratings = await ratingCollection
         .find({ propertyId: req.params.id })
         .toArray();
+
       res.send(ratings);
     });
 
-    // ================= FILTER API =================
+    // ================= FILTER + PAGINATION =================
 
     app.get("/properties", async (req, res) => {
       try {
@@ -115,6 +124,7 @@ async function run() {
 
         const query = {};
 
+        // Search
         if (search) {
           query.$or = [
             { propertyName: { $regex: search, $options: "i" } },
@@ -122,18 +132,21 @@ async function run() {
           ];
         }
 
+        // Filters
         if (category) query.category = category;
         if (location) query.location = location;
 
+        // Sort
         const [field, orderText] = sort.split("-");
         const order = orderText === "asc" ? 1 : -1;
 
-        const skip = (page - 1) * limit;
+        // Pagination
+        const skip = (parseInt(page) - 1) * parseInt(limit);
 
         const items = await homeCollection
           .find(query)
           .sort({ [field]: order })
-          .skip(parseInt(skip))
+          .skip(skip)
           .limit(parseInt(limit))
           .toArray();
 
@@ -142,19 +155,22 @@ async function run() {
         res.send({
           success: true,
           items,
+          totalItems: total,
           totalPages: Math.ceil(total / limit),
+          currentPage: parseInt(page),
         });
-      } catch {
-        res.status(500).send({ message: "Error" });
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Server Error" });
       }
     });
 
   } catch (err) {
-    console.error(err);
+    console.error("❌ MongoDB connection failed:", err);
   }
 }
 
 run();
 
-// ✅ Vercel export
+// ================= EXPORT (Vercel) =================
 module.exports = app;
