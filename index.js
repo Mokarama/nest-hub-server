@@ -1,10 +1,10 @@
 const express = require("express");
 const cors = require("cors");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
-const admin = require("firebase-admin");
+// const admin = require("firebase-admin");
 require("dotenv").config();
 
-const serviceAccount = require("./serviceKey.json");
+// const serviceAccount = require("./serviceKey.json");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -16,9 +16,10 @@ app.use(cors({
 app.use(express.json());
 
 // Firebase Admin SDK init
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-});
+
+// admin.initializeApp({
+//   credential: admin.credential.cert(serviceAccount),
+// });
 
 // MongoDB Connection
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.nfqpcfv.mongodb.net/nestHubDB?retryWrites=true&w=majority`;
@@ -34,20 +35,21 @@ const client = new MongoClient(uri, {
 // Middleware: Verify Firebase Token
 
 
-const verifyToken = async (req, res, next) => {
-  const authorization = req.headers.authorization;
-  if (!authorization) {
-    return res.status(401).send({ message: "Unauthorized access. Token not found!" });
-  }
+//// temporarily bypass
+// const verifyToken = async (req, res, next) => {
+//   const authorization = req.headers.authorization;
+//   if (!authorization) {
+//     return res.status(401).send({ message: "Unauthorized access. Token not found!" });
+//   }
 
-  const token = authorization.split(" ")[1];
-  try {
-    await admin.auth().verifyIdToken(token);
-    next();
-  } catch (error) {
-    res.status(401).send({ message: "Unauthorized access. Invalid token." });
-  }
-};
+//   const token = authorization.split(" ")[1];
+//   try {
+//     await admin.auth().verifyIdToken(token);
+//     next();
+//   } catch (error) {
+//     res.status(401).send({ message: "Unauthorized access. Invalid token." });
+//   }
+// };
 
 async function run() {
   try {
@@ -267,9 +269,6 @@ app.put("/add-view-count", async (req, res) => {
 });
 
 
-
-
-
 app.get("/properties", async (req, res) => {
   try {
     const {
@@ -340,22 +339,18 @@ app.get("/properties", async (req, res) => {
 
 
 
-    app.listen(port, () => {
-      console.log(`🚀 Server running on port ${port}`);
-    });
+    // app.listen(port, () => {
+    //   console.log(`🚀 Server running on port ${port}`);
+    // });
   } catch (error) {
     console.error("❌ Server failed to start:", error);
   }
 }
 run();
 
+module.exports = app;
 
 
-
-
-
-//password: hq4Du3Ox0wN9mQYB
-//username: mokaramaaktershanta_db_user
 
 
 //mongodb+srv://mokaramaaktershanta_db_user:hq4Du3Ox0wN9mQYB@cluster0.nfqpcfv.mongodb.net/?appName=Cluster0
